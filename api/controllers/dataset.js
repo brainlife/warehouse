@@ -1932,4 +1932,6 @@ router.post('/finalize-upload', common.jwt({secret: config.express.pubkey}), (re
 });
  
 module.exports = router;
+// Internal dispatcher for the separately authenticated GA dataset route.
+module.exports.streamDataset = stream_dataset;
 
