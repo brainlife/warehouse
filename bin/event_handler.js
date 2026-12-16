@@ -598,6 +598,11 @@ function handle_task(task, cb) {
                         break;
                     case "finished":
                         _set.status = "stored";
+                        //findByIdAndUpdate skips the pre('save') hook, so set update_date here:
+                        //rule_handler only re-handles a rule when a dataset's update_date is
+                        //newer than the rule's handle_date, and a dataset only becomes a rule
+                        //input once storage is set (below)
+                        _set.update_date = new Date();
                         if(dataset_config.storage) _set.storage = dataset_config.storage;
                         if(dataset_config.storage_config) _set.storage_config = dataset_config.storage_config; //might not be set
                         if(task_product) { //app-archive didn't create task.product before
