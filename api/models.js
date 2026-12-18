@@ -769,6 +769,11 @@ var ruleSchema = mongoose.Schema({
     subject_match: String,
     session_match: String,
 
+    //process (amaretti instance) to submit tasks to. Rules with the same instance_tag share one
+    //process per subject/session; rules without it share the default one. Lets a long pipeline
+    //be split into several processes per subject.
+    instance_tag: String,
+
     stats: {
         tasks: {
             requested: Number,

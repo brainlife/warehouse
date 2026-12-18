@@ -40,6 +40,8 @@
                         :rule-app="rule.app"
                         :archive="rule.archive"
                         :output-tags="rule.output_tags"
+                        :instance-tag="rule.instance_tag"
+                        @update:instance-tag="val => rule.instance_tag = val"
                     />
                 </b-tab>
             </b-tabs>
@@ -97,6 +99,7 @@ export default {
                 // output tab
                 output_tags: {}, 
                 archive: {},
+                instance_tag: "",
             },
 
             cb: null, // cb function to call with (err, rule[updated])

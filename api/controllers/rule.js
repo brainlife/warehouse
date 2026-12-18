@@ -119,6 +119,8 @@ function check_access(req, rule, cb) {
  * @apiParam {Boolean} active       Active flag
  * @apiParam {String} subject_match Subject match
  * @apiParam {String} session_match Session match
+ * @apiParam {String} instance_tag  Process to submit tasks to (rules with the same tag share
+ *                                  one process per subject/session; unset uses the default one)
  * @apiParam {Object} config        Application configuration
  *
  * @apiHeader {String} authorization 
@@ -166,6 +168,8 @@ router.post('/', common.jwt(), (req, res, next)=>{
  *                                  Datatype tags to add to each inputs
  * @apiParam {String} subject_match Subject match
  * @apiParam {String} session_match Session match
+ * @apiParam {String} instance_tag  Process to submit tasks to (rules with the same tag share
+ *                                  one process per subject/session; unset uses the default one)
  * @apiParam {Object} config        Application configuration
  *
  * @apiParam {Boolean} removed      If this is a removed publication
