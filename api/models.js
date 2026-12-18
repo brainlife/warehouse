@@ -407,7 +407,7 @@ var releaseSchema = mongoose.Schema({
         sectask_id: String, //amaretti task id for nbconvert secondary output containing html page for notebook specified in notebook
         notebook: String, //file path for the notebook displayed
 
-        container: String, //name of docker container to host this notebok in (with tag)
+        container: String, //name of docker container to host this notebook in (with tag)
 
         dataset_id: String, //dataset ID for published(archived) notebook
         name: String, //name of the session archived
@@ -768,6 +768,11 @@ var ruleSchema = mongoose.Schema({
     //only process subjects/session that ends with this if set
     subject_match: String,
     session_match: String,
+
+    //process (amaretti instance) to submit tasks to. Rules with the same instance_tag share one
+    //process per subject/session; rules without it share the default one. Lets a long pipeline
+    //be split into several processes per subject.
+    instance_tag: String,
 
     stats: {
         tasks: {

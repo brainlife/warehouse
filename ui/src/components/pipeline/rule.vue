@@ -37,6 +37,10 @@
                 <span v-if="rule.session_match" title="Only handle session that matches this regex">
                     <b-badge>SESSION: {{rule.session_match}}</b-badge>
                 </span>
+                &nbsp;
+                <span v-if="rule.instance_tag" title="Tasks are submitted to the process with this name for each subject/session">
+                    <b-badge>PROCESS: {{rule.instance_tag}}</b-badge>
+                </span>
                 <br>
 
                 <div v-for="input in rule.app.inputs" :key="input._id" style="display: inline-block;">

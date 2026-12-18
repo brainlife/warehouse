@@ -331,7 +331,7 @@ export default {
             for(let id in this.rule.input_tags) {
                 let input = this.rule.app.inputs.find(i=>i.id == id);
                 if(!input) {
-                    //maybe obsolute key stored in input_tags? let's ignore this for now.
+                    //maybe obsolete key stored in input_tags? let's ignore this for now.
                     console.error("no input found for", id);
                     continue;
                 }

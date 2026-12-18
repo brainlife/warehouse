@@ -110,7 +110,7 @@ exports.provDataset = async (from, dataset, prov)=>{
     await exports.provTask(id, dataset.prov.task, dataset.prov.output_id, prov);
 }
 
-//take the dataset provenance grap and simplify
+//take the dataset provenance graph and simplify
 exports.simplifyProvGraph = (prov)=>{
     //TODO..
     return prov;

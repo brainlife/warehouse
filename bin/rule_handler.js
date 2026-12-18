@@ -588,6 +588,7 @@ function handle_rule(rule, cb) {
 
     function submit_tasks(group, inputs, cb) {
         let group_id = get_group_id(group);
+        const instance_tag = (rule.instance_tag || "").trim() || null;
 
         let instance = null;
         let task_stage = null;
@@ -614,6 +615,8 @@ function handle_rule(rule, cb) {
                         find: JSON.stringify({
                             "config.rule_subject": group.subject,
                             "config.rule_session": group.session,
+                            //rules without a tag must not pick up a tagged process (and vice versa)
+                            "config.rule_instance_tag": instance_tag ? instance_tag : {$exists: false},
                             group_id: rule.project.group_id,  //aka. project id
                             "config.removing": {$exists: false},
                             "config.status": {$ne: "removed"},
@@ -642,12 +645,13 @@ function handle_rule(rule, cb) {
                     headers: { authorization: "Bearer "+jwt },
                     body: {
                         //name: instance_name, //is this necessary?
-                        desc: get_group_id(group),
+                        desc: get_group_id(group)+(instance_tag?" ("+instance_tag+")":""),
                         group_id: rule.project.group_id, 
                         config: {
                             brainlife: true, //TODO is this still used?
                             rule_subject: group.subject,
                             rule_session: group.session,
+                            ...(instance_tag ? {rule_instance_tag: instance_tag} : {}),
                         }
                     },
                 }, (err, res, body)=>{
