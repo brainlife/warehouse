@@ -30,7 +30,7 @@ router.post('/load/:projectid', common.jwt(), async (req, res, next)=>{
     db.Projects.findById(projectid, async (err, project)=>{
         if(err) return next(err);
         if(!project) return res.status(404).end();
-        if(!common.isadmin(req.user, project)) return res.status(401).end("you are not an administartor of this project");
+        if(!common.isadmin(req.user, project)) return res.status(401).end("you are not an administrator of this project");
 
         const objects = await common.enumXnatObjects(project);
         await common.updateXNATObjects(objects);

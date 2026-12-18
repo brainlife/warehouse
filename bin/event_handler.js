@@ -513,7 +513,7 @@ function handle_task(task, cb) {
 
                         request.validator = true; //used to let UI know that this was output from validator
                     } else {
-                        //group analysys output is more straightforward
+                        //group analysis output is more straightforward
                         //TODO - for legacy root-output apps, we shouldn't set subdir (and need to apply override?)
                         //or.. do I say secondary output won't work with legacy app anymore?
                         subdirs.push(output.id);

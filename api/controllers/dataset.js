@@ -1174,7 +1174,7 @@ router.put('/:id', common.jwt({secret: config.express.pubkey}), (req, res, next)
                     });
                     res.json(dataset);
                 });
-            } else return res.status(401).end("you are not administartor of this dataset");
+            } else return res.status(401).end("you are not administrator of this dataset");
         });
     });
 });

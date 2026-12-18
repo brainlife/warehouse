@@ -79,7 +79,7 @@ export default {
             evt.preventDefault();
 
             /*
-            //TODO - project should be a required field, but somehow form validation isn't fireing. 
+            //TODO - project should be a required field, but somehow form validation isn't firing. 
             //maybe because it's modal?
             if(!this.project) {
                 this.$notify({text: "Please select project", type: "error"});

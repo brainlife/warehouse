@@ -56,7 +56,7 @@ router.get('/:projectid', common.jwt({credentialsRequired: false}), (req, res, n
         if( !project.publishParticipantsInfo && 
             !common.isadmin(req.user, project) && 
             !common.ismember(req.user, project)) {
-            return res.status(401).end("you are not an administartor nor member of this project (no public participants)");
+            return res.status(401).end("you are not an administrator nor member of this project (no public participants)");
         }
             
         getParticipants(req, project, (err,participants)=>{
@@ -115,7 +115,7 @@ router.put('/:projectid', common.jwt(), (req, res, next)=>{
         if(err) return next(err);
         if(!project) return res.status(404).end();
         if(!common.isadmin(req.user, project) && !common.ismember(req.user, project)) 
-            return res.status(401).end("you are not an administartor nor member of this project");
+            return res.status(401).end("you are not an administrator nor member of this project");
 
         let set = { 
             project, //WHY?
@@ -174,7 +174,7 @@ router.patch('/:projectid/:subject', common.jwt(), (req, res, next)=>{
         if(err) return next(err);
         if(!project) return res.status(404).end();
         if(!common.isadmin(req.user, project) && !common.ismember(req.user, project)) 
-            return res.status(401).end("you are not an administartor nor member of this project");
+            return res.status(401).end("you are not an administrator nor member of this project");
 
         let set = { ["subjects."+req.params.subject]: req.body }; //TODO is this safe?
         db.Participants.updateOne({project}, {$set: set}, (err, stats)=>{

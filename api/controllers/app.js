@@ -368,7 +368,7 @@ router.put('/:id', common.jwt(), (req, res, next)=>{
         if(err) return next(err);
         if(!app) return res.status(404).end();
         if(!canedit(req.user, app)) {
-            return res.status(401).end("you are not administartor of this app");
+            return res.status(401).end("you are not administrator of this app");
         } else {
             for(var k in req.body) {
                 //white list fields that user can update

@@ -407,7 +407,7 @@ var releaseSchema = mongoose.Schema({
         sectask_id: String, //amaretti task id for nbconvert secondary output containing html page for notebook specified in notebook
         notebook: String, //file path for the notebook displayed
 
-        container: String, //name of docker container to host this notebok in (with tag)
+        container: String, //name of docker container to host this notebook in (with tag)
 
         dataset_id: String, //dataset ID for published(archived) notebook
         name: String, //name of the session archived
