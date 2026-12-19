@@ -66,7 +66,7 @@
                         <div v-if="instance.config && instance.config.summary" style="display: inline-block;">
                             <span v-for="summary in get_nonstaging_summary(instance)" 
                                 :class="summary_class(summary)" :title="summary.name+' (t.'+summary.tid+')'" 
-                                @click.stop="select_instance($event, instance, summary)" :key="summary.task_id">
+                                @click.stop="select_task($event, instance, summary)" :key="summary.task_id">
                                 {{summary.name.substring(0,4).trim()}}
                             </span>
                         </div>
@@ -360,10 +360,11 @@ export default {
             }
         },
 
-        select_task(instance, summary) {
+        //click on an app badge in the list: open the process and focus on that task
+        select_task(event, instance, summary) {
             if(this.selected != instance) {
-                //not selected.. so let's open it first
-                this.toggle_instance(instance, summary.task_id);
+                //not selected.. so let's open it first (process.vue focuses on the task in the url hash)
+                this.toggle_instance(event, instance, summary.task_id);
             } else {
                 //this.$nextTick(()=>{
                     this.$root.$emit('showtask', summary.task_id);

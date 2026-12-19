@@ -294,6 +294,10 @@ const async = require('async');
 
 //store full list of datatypes / projects names...
 let cache_datatypes = null;
+
+//task ids per /task/product request: one GET with every id of a long process exceeds the
+//server's URL limit (414), and a response for many tasks can be tens of MB
+const PRODUCT_CHUNK = 20;
 let cache_projects = null;
 
 export default {
@@ -334,10 +338,7 @@ export default {
         //don't forget to add remove listener on destroyed (debug loader won't destroy parent.. so you will end up with bunch of the same event firing)
         this.$root.$on('datasetselecter.submit', this.submit_stage);
         this.$root.$on('newtask.submit', this.submit_task);
-        this.$root.$on('showtask', id=>{
-            //this.selected_task_id = id;
-            this.scrollto(id);
-        }); 
+        this.$root.$on('showtask', this.focus_task);
 
         //don't load datatype / projects if we already loaded it
         if(cache_datatypes && cache_projects) {
@@ -595,7 +596,7 @@ export default {
                 let hash = document.location.hash;
                 if(hash) {
                     let id = hash.substring(1);
-                    this.scrollto(id);
+                    this.focus_task(id);
                 }
             });
         },
@@ -728,30 +729,21 @@ export default {
             };
 
             //load all tasks for this instance (including removed ones - we need to load validator)
-            this.$http.get(Vue.config.amaretti_api+'/task', {params: {
-                find: JSON.stringify({
-                    instance_id: this.instance._id,
-                }),
-                limit: 1000, //should be enough.. for now?
-                sort: 'create_date',
-            }})
-            .then(res=>{
+            this.fetchAllTasks({instance_id: this.instance._id}).then(alltasks=>{
                 //load products
-                this.tasks = res.data.tasks.filter(task=>{
+                this.tasks = alltasks.filter(task=>{
                     //we want to load validator product as long as follow_task_id isn't removed yet
                     if(task.service.includes("brainlife/validator-")) {
-                        const followed = res.data.tasks.find(t=>t._id == task.follow_task_id);
-                        if(followed.status != "removed") return true;
+                        const followed = alltasks.find(t=>t._id == task.follow_task_id);
+                        if(followed && followed.status != "removed") return true;
                     }
                     if(task.status == 'removed') return false; //for other tasks, load product if it's not removed
                     return true;
                 });
-                this.loadProducts(this.tasks);
-
                 //sort dtv tasks into corresponding task
                 this.dtv_tasks = {};
-                res.data.tasks.filter(task=>task.service.startsWith('brainlife/validator-')).map(this.set_dtv_task);
-                res.data.tasks.filter(task=>task.service == 'brainlife/app-archive-secondary').map(this.set_secondary_task);
+                alltasks.filter(task=>task.service.startsWith('brainlife/validator-')).map(this.set_dtv_task);
+                alltasks.filter(task=>task.service == 'brainlife/app-archive-secondary').map(this.set_secondary_task);
 
                 //load show/hide status
                 this.tasks.forEach(task=>{
@@ -759,6 +751,7 @@ export default {
                     var show = localStorage.getItem("task.show."+task._id);
                     if(show == "false") task.show = false;
                 });
+                this.loadProducts(this.tasks); //needs task.show (only expanded tasks are loaded)
 
                 this.loading = false;
                 this.desc = this.instance.desc;
@@ -789,12 +782,47 @@ export default {
             });
         },
 
+        //all tasks matching find, page by page: a long process has more than one page, and
+        //removed tasks count towards the limit too
+        fetchAllTasks(find) {
+            const page = 1000;
+            const all = [];
+            const next = skip=>this.$http.get(Vue.config.amaretti_api+'/task', {params: {
+                find: JSON.stringify(find),
+                limit: page,
+                skip,
+                sort: 'create_date _id', //stable order across pages
+            }}).then(res=>{
+                all.push(...res.data.tasks);
+                if(res.data.tasks.length < page) return all;
+                return next(skip+page);
+            });
+            return next(0);
+        },
+
+        //a product is only shown inside an expanded task (validator products inside the task
+        //they validate), so collapsed tasks are loaded when they are expanded (toggle_task)
+        isTaskExpanded(task) {
+            if(task.follow_task_id) {
+                const followed = this.tasks.find(t=>t._id == task.follow_task_id);
+                if(followed) return followed.show !== false;
+            }
+            return task.show !== false;
+        },
+
         loadProducts(tasks) {
-            let ids = tasks.map(task=>task._id);
+            const ids = tasks.filter(this.isTaskExpanded).map(task=>task._id);
+            for(let i = 0; i < ids.length; i += PRODUCT_CHUNK) {
+                this.loadProductChunk(ids.slice(i, i+PRODUCT_CHUNK));
+            }
+        },
+
+        loadProductChunk(ids) {
             this.$http.get(Vue.config.amaretti_api+'/task/product/', {params: {ids}}).then(res=>{
                 res.data.forEach(rec=>{
                     if(!rec.product) return;
                     let task = this.tasks.find(t=>t._id == rec.task_id);
+                    if(!task) return; //removed while loading
                     Vue.set(task, 'product', rec.product);
 
                     /* //let's do this in amaretti/task
@@ -808,6 +836,9 @@ export default {
                     });
                     */
                 });
+            }).catch(err=>{
+                console.error(err);
+                this.$notify({type: "error", text: "Failed to load task products: "+err.toString()});
             });
         },
 
@@ -892,6 +923,19 @@ export default {
             task.show = !task.show;
             this.$forceUpdate();
             localStorage.setItem("task.show."+task._id, task.show);
+
+            //load the products skipped while the task was collapsed (its own and its validators')
+            if(task.show) this.loadProducts(this.tasks.filter(t=>
+                (t._id == task._id || t.follow_task_id == task._id) && !t.product));
+        },
+
+        //expand the task if collapsed, then scroll to it
+        focus_task(id) {
+            const task = this.tasks && this.tasks.find(t=>t._id == id);
+            if(task && !task.show) this.toggle_task(task);
+            this.$nextTick(()=>{
+                this.scrollto(id);
+            });
         },
 
         set_viewsel_options(task, output) {
