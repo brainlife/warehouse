@@ -658,34 +658,47 @@ function handle_rule(rule, cb) {
             
             //get tasks submitted.. and compute next _tid
             next=>{
-                request.get({
-                    url: config.amaretti.api+"/task", json: true,
-                    headers: { authorization: "Bearer "+jwt },
-                    qs: {
-                        find: JSON.stringify({
-                            instance_id: instance._id,
-                            //service: { $not: { $regex: "^brainlife/validator-"} }, //don't use validator task output
-                            //need to include removed ones for correct tid
-                        }),
-                        limit: 1000, //big enough right?
-                    },
-                }, (err, res, body)=>{
-                    if(err) return next(err);
-                    if(!body.tasks) {
-                        return next(body);
-                    }
-                    body.tasks.forEach(task=>{
-                        tasks[task._id] = task;
+                //read every task of the process, page by page. A single page of 1000 is not
+                //enough on a long process (removed tasks count too): tasks past it were ignored,
+                //so _tid was reused and their outputs were staged again instead of reused.
+                const page = 1000;
+                const all = [];
+                function get_page(skip) {
+                    request.get({
+                        url: config.amaretti.api+"/task", json: true,
+                        headers: { authorization: "Bearer "+jwt },
+                        qs: {
+                            find: JSON.stringify({
+                                instance_id: instance._id,
+                                //service: { $not: { $regex: "^brainlife/validator-"} }, //don't use validator task output
+                                //need to include removed ones for correct tid
+                            }),
+                            limit: page,
+                            skip,
+                            sort: "create_date _id", //stable order across pages
+                        },
+                    }, (err, res, body)=>{
+                        if(err) return next(err);
+                        if(!body.tasks) {
+                            return next(body);
+                        }
+                        all.push(...body.tasks);
+                        if(body.tasks.length == page) return get_page(skip+page);
+
+                        all.forEach(task=>{
+                            tasks[task._id] = task;
+                        });
+
+                        //find max + 1
+                        next_tid = all.reduce((m,v)=>{ 
+                            if(v.config._tid && v.config._tid > m) return v.config._tid;
+                            return m;
+                        }, 0) + 1; 
+
+                        next();
                     });
-
-                    //find max + 1
-                    next_tid = body.tasks.reduce((m,v)=>{ 
-                        if(v.config._tid && v.config._tid > m) return v.config._tid;
-                        return m;
-                    }, 0) + 1; 
-
-                    next();
-                });
+                }
+                get_page(0);
             },
 
             //create safe dataset download jwt (I can do this synchrnously.. but)
