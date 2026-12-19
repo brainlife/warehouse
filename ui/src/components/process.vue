@@ -729,28 +729,21 @@ export default {
             };
 
             //load all tasks for this instance (including removed ones - we need to load validator)
-            this.$http.get(Vue.config.amaretti_api+'/task', {params: {
-                find: JSON.stringify({
-                    instance_id: this.instance._id,
-                }),
-                limit: 1000, //should be enough.. for now?
-                sort: 'create_date',
-            }})
-            .then(res=>{
+            this.fetchAllTasks({instance_id: this.instance._id}).then(alltasks=>{
                 //load products
-                this.tasks = res.data.tasks.filter(task=>{
+                this.tasks = alltasks.filter(task=>{
                     //we want to load validator product as long as follow_task_id isn't removed yet
                     if(task.service.includes("brainlife/validator-")) {
-                        const followed = res.data.tasks.find(t=>t._id == task.follow_task_id);
-                        if(followed.status != "removed") return true;
+                        const followed = alltasks.find(t=>t._id == task.follow_task_id);
+                        if(followed && followed.status != "removed") return true;
                     }
                     if(task.status == 'removed') return false; //for other tasks, load product if it's not removed
                     return true;
                 });
                 //sort dtv tasks into corresponding task
                 this.dtv_tasks = {};
-                res.data.tasks.filter(task=>task.service.startsWith('brainlife/validator-')).map(this.set_dtv_task);
-                res.data.tasks.filter(task=>task.service == 'brainlife/app-archive-secondary').map(this.set_secondary_task);
+                alltasks.filter(task=>task.service.startsWith('brainlife/validator-')).map(this.set_dtv_task);
+                alltasks.filter(task=>task.service == 'brainlife/app-archive-secondary').map(this.set_secondary_task);
 
                 //load show/hide status
                 this.tasks.forEach(task=>{
@@ -787,6 +780,24 @@ export default {
                     if(cb) cb();
                 });
             });
+        },
+
+        //all tasks matching find, page by page: a long process has more than one page, and
+        //removed tasks count towards the limit too
+        fetchAllTasks(find) {
+            const page = 1000;
+            const all = [];
+            const next = skip=>this.$http.get(Vue.config.amaretti_api+'/task', {params: {
+                find: JSON.stringify(find),
+                limit: page,
+                skip,
+                sort: 'create_date _id', //stable order across pages
+            }}).then(res=>{
+                all.push(...res.data.tasks);
+                if(res.data.tasks.length < page) return all;
+                return next(skip+page);
+            });
+            return next(0);
         },
 
         //a product is only shown inside an expanded task (validator products inside the task
